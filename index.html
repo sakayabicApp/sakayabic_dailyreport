@@ -13,200 +13,28 @@
   <link rel="apple-touch-icon" href="./favicon.png">
   <!-- ▲▲ ここまで ▲▲ -->
   
-<!-- Webアプリ化設定 -->
-  <meta name="apple-mobile-web-app-capable" content="yes">
-  <meta name="apple-mobile-web-app-status-bar-style" content="default">
-  <meta name="mobile-web-app-capable" content="yes">
-
   <style>
-    * { box-sizing: border-box; }
+    * {
+      box-sizing: border-box;
+    }
     html, body {
       margin: 0;
       padding: 0;
       width: 100%;
       height: 100%;
-      overflow: hidden;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
-      background-color: #f5f7fa;
-    }
-
-    /* ログイン画面のスタイル */
-    #login-view {
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      height: 100%;
-      padding: 20px;
-    }
-    .login-card {
-      background: #ffffff;
-      width: 100%;
-      max-width: 380px;
-      padding: 30px 25px;
-      border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-      text-align: center;
-    }
-    .login-card h2 {
-      margin-top: 0;
-      margin-bottom: 20px;
-      color: #333333;
-      font-size: 20px;
-    }
-    .form-group {
-      margin-bottom: 15px;
-      text-align: left;
-    }
-    .form-group label {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 13px;
-      color: #666;
-    }
-    .form-group input {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      font-size: 16px; /* スマホでズームされないための16px */
-      outline: none;
-    }
-    .form-group input:focus {
-      border-color: #4a90e2;
-    }
-    .login-btn {
-      width: 100%;
-      padding: 12px;
-      background-color: #007bff;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 10px;
-      transition: background-color 0.2s;
-    }
-    .login-btn:hover {
-      background-color: #0056b3;
-    }
-    .error-msg {
-      color: #e74c3c;
-      font-size: 13px;
-      margin-top: 15px;
-      display: none;
-    }
-
-    /* アプリ表示画面（iframe） */
-    #app-view {
-      display: none;
-      width: 100%;
-      height: 100%;
-      position: relative;
+      overflow: hidden; /* 二重スクロールバーを防ぐ */
+      background-color: #f2f2f7; /* GAS側の背景色と合わせる */
     }
     iframe {
       width: 100%;
       height: 100%;
       border: none;
-    }
-
-    /* ログアウトボタン（右上に小さく配置） */
-    .logout-btn {
-      position: fixed;
-      top: 10px;
-      right: 10px;
-      background: rgba(0, 0, 0, 0.4);
-      color: #fff;
-      border: none;
-      padding: 5px 10px;
-      border-radius: 4px;
-      font-size: 11px;
-      cursor: pointer;
-      z-index: 9999;
-    }
-    .logout-btn:hover {
-      background: rgba(0, 0, 0, 0.7);
+      display: block;
     }
   </style>
 </head>
 <body>
-  <!-- 1. ログイン画面 -->
-  <div id="login-view">
-    <div class="login-card">
-      <h2>日報一覧ログイン</h2>
-      <form id="login-form">
-        <div class="form-group">
-          <label for="username">ユーザーID</label>
-          <input type="text" id="username" placeholder="IDを入力" autocomplete="username" required>
-        </div>
-        <div class="form-group">
-          <label for="password">パスワード</label>
-          <input type="password" id="password" placeholder="パスワードを入力" autocomplete="current-password" required>
-        </div>
-        <button type="submit" class="login-btn">ログイン</button>
-        <div id="error-message" class="error-msg">IDまたはパスワードが違います</div>
-      </form>
-    </div>
-  </div>
-
-  <!-- 2. 日報アプリ画面 -->
-  <div id="app-view">
-    <button class="logout-btn" onclick="logout()">ログアウト</button>
-    <iframe id="gas-frame" src="" allow="geolocation"></iframe>
-  </div>
-  
- <script>
-    // ===== 【設定箇所】ID・パスワードとGASのURL =====
-    const CORRECT_USER = '123456';  // お好きな固定ID
-    const CORRECT_PASS = '123456';   // お好きな固定パスワード
-    const GAS_URL = 'https://script.google.com/macros/s/AKfycbwHpf3wrCowP0Lk0dBg89IxDNayDJuJUPa-zrmMOzwfHXdANBtd3b2L0Q1wzg5uDC5b/exec'; // お使いのGASの公開URLに置き換え
-    // ===============================================
-
-    const loginView = document.getElementById('login-view');
-    const appView = document.getElementById('app-view');
-    const loginForm = document.getElementById('login-form');
-    const errorMsg = document.getElementById('error-message');
-    const gasFrame = document.getElementById('gas-frame');
-
-    // ページ読み込み時にログイン履歴をチェック
-    window.addEventListener('DOMContentLoaded', () => {
-      const isAuth = localStorage.getItem('is_logged_in');
-      if (isAuth === 'true') {
-        showApp();
-      }
-    });
-
-    // ログイン処理
-    loginForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const user = document.getElementById('username').value.trim();
-      const pass = document.getElementById('password').value.trim();
-
-      if (user === CORRECT_USER && pass === CORRECT_PASS) {
-        // ログイン成功情報をブラウザに保存（次回から入力不要に）
-        localStorage.setItem('is_logged_in', 'true');
-        showApp();
-      } else {
-        errorMsg.style.display = 'block';
-      }
-    });
-
-    // アプリ（GAS画面）を表示する関数
-    function showApp() {
-      loginView.style.display = 'none';
-      appView.style.display = 'block';
-      if (!gasFrame.src) {
-        gasFrame.src = GAS_URL;
-      }
-    }
-
-    // ログアウト処理
-    function logout() {
-      if (confirm('ログアウトしますか？')) {
-        localStorage.removeItem('is_logged_in');
-        location.reload();
-      }
-    }
-  </script>
+  <!-- ▼▼ ここに作成したGASのWebアプリURL（execで終わるもの）を入れてください ▼▼ -->
+  <iframe src="https://script.google.com/macros/s/AKfycbwHpf3wrCowP0Lk0dBg89IxDNayDJuJUPa-zrmMOzwfHXdANBtd3b2L0Q1wzg5uDC5b/exec"></iframe>
 </body>
 </html>
