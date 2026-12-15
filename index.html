@@ -1,0 +1,32 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8">
+  <!-- スマホの全画面表示に最適化 -->
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <title>日報一覧</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      width: 100%;
+      height: 100%;
+      overflow: hidden; /* 二重スクロールバーを防ぐ */
+      background-color: #f2f2f7; /* GAS側の背景色と合わせる */
+    }
+    iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
+  </style>
+</head>
+<body>
+  <!-- ▼▼ ここに作成したGASのWebアプリURL（execで終わるもの）を入れてください ▼▼ -->
+  <iframe src="https://script.google.com/macros/s/AKfycbwHpf3wrCowP0Lk0dBg89IxDNayDJuJUPa-zrmMOzwfHXdANBtd3b2L0Q1wzg5uDC5b/exec"></iframe>
+</body>
+</html>
