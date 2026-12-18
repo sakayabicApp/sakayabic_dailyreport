@@ -2,39 +2,408 @@
 <html lang="ja">
 <head>
   <meta charset="UTF-8">
-  <!-- スマホの全画面表示に最適化 -->
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>日報一覧</title>
 
-  <!-- ▼▼ ここからファビコン設定を追加 ▼▼ -->
-  <!-- 通常のブラウザタブ用ファビコン -->
+  <!-- ファビコン -->
   <link rel="icon" type="image/png" href="./favicon.png">
-  <!-- iPhone/Android で「ホーム画面に追加」した時のアプリアイコン -->
   <link rel="apple-touch-icon" href="./favicon.png">
-  <!-- ▲▲ ここまで ▲▲ -->
   
+  <!-- Webアプリ化設定 -->
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="mobile-web-app-capable" content="yes">
+
   <style>
-    * {
-      box-sizing: border-box;
-    }
-    html, body {
-      margin: 0;
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      font-family: -apple-system, sans-serif;
       padding: 0;
-      width: 100%;
-      height: 100%;
-      overflow: hidden; /* 二重スクロールバーを防ぐ */
-      background-color: #f2f2f7; /* GAS側の背景色と合わせる */
+      background: #f2f2f7;
+      margin: 0;
+      color: #1c1c1e;
     }
-    iframe {
+
+    /* ------------------------------
+       1. ログイン画面スタイル
+    ------------------------------ */
+    #login-view {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      min-height: 100vh;
+      padding: 20px;
+      position: fixed;
+      top: 0;
+      left: 0;
       width: 100%;
       height: 100%;
-      border: none;
+      background-color: #f2f2f7;
+      z-index: 10000;
+    }
+    .login-card {
+      background: #ffffff;
+      width: 100%;
+      max-width: 380px;
+      padding: 30px 25px;
+      border-radius: 12px;
+      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+      text-align: center;
+    }
+    .login-card h2 {
+      margin-top: 0;
+      margin-bottom: 20px;
+      color: #1c1c1e;
+      font-size: 22px;
+    }
+    .form-group {
+      margin-bottom: 15px;
+      text-align: left;
+    }
+    .form-group label {
       display: block;
+      margin-bottom: 6px;
+      font-size: 13px;
+      color: #666;
+    }
+    .form-group input {
+      width: 100%;
+      padding: 12px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 16px;
+      outline: none;
+    }
+    .form-group input:focus { border-color: #007aff; }
+    .login-btn {
+      width: 100%;
+      padding: 12px;
+      background-color: #007aff;
+      color: white;
+      border: none;
+      border-radius: 8px;
+      font-size: 16px;
+      font-weight: bold;
+      cursor: pointer;
+      margin-top: 10px;
+    }
+    .login-btn:active { background-color: #0051a8; }
+    .error-msg {
+      color: #ff3b30;
+      font-size: 13px;
+      margin-top: 15px;
+      display: none;
+    }
+
+    /* ------------------------------
+       2. 日報アプリ表示スタイル
+    ------------------------------ */
+    #app-view {
+      display: none;
+      padding: 0 3vw 3vw 3vw;
+    }
+    
+    /* ヘッダー上部固定 */
+    .header-bar {
+      position: -webkit-sticky;
+      position: sticky;
+      top: 0;
+      background: #f2f2f7;
+      padding-top: 3vw;
+      padding-bottom: 2vw;
+      z-index: 100;
+      box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+    }
+    .header-titles { flex-grow: 1; }
+    h2.app-title { font-size: 6.0vw; color: #1c1c1e; margin: 0 0 1.5vw 0; }
+    .all-label { font-size: 4.5vw; color: #8e8e93; }
+    .list-updated { font-size: 3.8vw; color: #8e8e93; margin: 0; }
+
+    /* ログアウトボタン */
+    .logout-btn {
+      background: #e5e5ea;
+      color: #8e8e93;
+      border: none;
+      padding: 2vw 3vw;
+      border-radius: 1.5vw;
+      font-size: 3.5vw;
+      font-weight: bold;
+      cursor: pointer;
+    }
+
+    /* リスト */
+    ul#report-list { list-style: none; padding: 0; margin: 3vw 0 0 0; }
+    ul#report-list li { margin-bottom: 3vw; }
+
+    /* カード */
+    a.item {
+      display: block;
+      padding: 4vw 3.5vw;
+      background: #fff;
+      border-radius: 2.5vw;
+      text-decoration: none;
+      color: #007aff;
+      font-size: 5.5vw;
+      font-weight: bold;
+      line-height: 1.25;
+      box-shadow: 0 0.5vw 1.5vw rgba(0,0,0,0.08);
+      -webkit-tap-highlight-color: transparent;
+    }
+    a.item:active { background: #e5e5ea; }
+    .file-updated { display: block; font-size: 4.0vw; color: #8e8e93; margin-top: 1.5vw; font-weight: normal; }
+
+    /* ローディング中表示 */
+    #loading-state {
+      text-align: center;
+      padding: 40px 0;
+      color: #8e8e93;
+      font-size: 4.5vw;
+      font-weight: bold;
+    }
+
+    /* 読み込みボタン */
+    .more-container { margin-top: 5vw; margin-bottom: 10vw; text-align: center; }
+    .more-button {
+      background: #e5e5ea;
+      color: #007aff;
+      font-size: 4.5vw;
+      padding: 3vw 5vw;
+      border-radius: 2vw;
+      font-weight: bold;
+      text-decoration: none;
+      display: inline-block;
+      cursor: pointer;
+      border: none;
+    }
+    .more-button.loading { opacity: 0.6; pointer-events: none; color: #8e8e93; background: #d1d1d6; }
+
+    /* スクロールボタン */
+    #scrollTopBtn {
+      position: fixed;
+      bottom: 6vw;
+      right: 5vw;
+      width: 14vw;
+      height: 14vw;
+      min-width: 55px; min-height: 55px;
+      background-color: #007aff;
+      color: #ffffff;
+      border-radius: 50%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      box-shadow: 0 1vw 2.5vw rgba(0,0,0,0.3);
+      cursor: pointer;
+      opacity: 0;
+      visibility: hidden;
+      transform: scale(0.8);
+      transition: all 0.25s ease-out;
+      z-index: 9999;
+      -webkit-tap-highlight-color: transparent;
+    }
+    #scrollTopBtn.show { opacity: 1; visibility: visible; transform: scale(1); }
+    #scrollTopBtn:active { background-color: #0051a8; transform: scale(0.92); }
+    .scroll-arrow { font-size: 5.5vw; line-height: 1; }
+    .scroll-label { font-size: 2.6vw; font-weight: bold; margin-top: 0.3vw; }
+
+    /* PC・タブレット用 */
+    @media (min-width: 600px) {
+      #app-view { max-width: 800px; margin: 0 auto; padding: 0 24px 24px 24px; }
+      .header-bar { padding-top: 20px; padding-bottom: 12px; }
+      h2.app-title { font-size: 32px; margin-bottom: 8px; }
+      .all-label, .list-updated { font-size: 18px; }
+      .logout-btn { font-size: 14px; padding: 8px 16px; border-radius: 8px; }
+      ul#report-list { margin-top: 16px; }
+      ul#report-list li { margin-bottom: 14px; }
+      a.item { font-size: 24px; padding: 18px 22px; border-radius: 12px; box-shadow: 0 2px 6px rgba(0,0,0,0.1); }
+      .file-updated { font-size: 15px; margin-top: 8px; }
+      .more-container { margin-top: 30px; margin-bottom: 50px; }
+      .more-button { font-size: 20px; padding: 14px 20px; border-radius: 10px; }
+      #scrollTopBtn { width: 65px; height: 65px; bottom: 25px; right: 25px; box-shadow: 0 4px 12px rgba(0,0,0,0.25); }
+      .scroll-arrow { font-size: 26px; }
+      .scroll-label { font-size: 11px; }
+      #loading-state { font-size: 18px; }
     }
   </style>
 </head>
 <body>
-  <!-- ▼▼ ここに作成したGASのWebアプリURL（execで終わるもの）を入れてください ▼▼ -->
-  <iframe src="https://script.google.com/macros/s/AKfycbwHpf3wrCowP0Lk0dBg89IxDNayDJuJUPa-zrmMOzwfHXdANBtd3b2L0Q1wzg5uDC5b/exec"></iframe>
+
+  <!-- 1. ログイン画面 -->
+  <div id="login-view">
+    <div class="login-card">
+      <h2>日報一覧ログイン</h2>
+      <form id="login-form">
+        <div class="form-group">
+          <label for="username">ユーザーID</label>
+          <input type="text" id="username" placeholder="IDを入力" autocomplete="username" required>
+        </div>
+        <div class="form-group">
+          <label for="password">パスワード</label>
+          <input type="password" id="password" placeholder="パスワードを入力" autocomplete="current-password" required>
+        </div>
+        <button type="submit" class="login-btn">ログイン</button>
+        <div id="error-message" class="error-msg">IDまたはパスワードが違います</div>
+      </form>
+    </div>
+  </div>
+
+  <!-- 2. 日報アプリ画面 -->
+  <div id="app-view">
+    <header class="header-bar">
+      <div class="header-titles">
+        <h2 class="app-title">📁 日報一覧 <span id="all-label" class="all-label" style="display:none;">(全件表示)</span></h2>
+        <p class="list-updated">一覧取得日時：<span id="updated-at">取得中...</span></p>
+      </div>
+      <button class="logout-btn" onclick="logout()">ログアウト</button>
+    </header>
+
+    <div id="loading-state">⏳ データを読み込んでいます...</div>
+    <ul id="report-list"></ul>
+
+    <div id="more-container" class="more-container" style="display:none;">
+      <button id="moreBtn" class="more-button" onclick="loadMore()">🔄 過去のデータをさらに読み込む</button>
+    </div>
+
+    <div id="scrollTopBtn" onclick="scrollToTop()">
+      <span class="scroll-arrow">⬆</span>
+      <span class="scroll-label">先頭へ</span>
+    </div>
+  </div>
+
+  <script>
+    // ★ 設定項目
+    const GAS_API_URL = "https://script.google.com/macros/s/AKfycbwHpf3wrCowP0Lk0dBg89IxDNayDJuJUPa-zrmMOzwfHXdANBtd3b2L0Q1wzg5uDC5b/exec";
+    const CORRECT_USER = '123456';
+    const CORRECT_PASS = '123456';
+
+    const loginView = document.getElementById('login-view');
+    const appView = document.getElementById('app-view');
+    const loginForm = document.getElementById('login-form');
+    const errorMsg = document.getElementById('error-message');
+    const listEl = document.getElementById('report-list');
+    const loadingState = document.getElementById('loading-state');
+    const moreContainer = document.getElementById('more-container');
+    const moreBtn = document.getElementById('moreBtn');
+    const updatedAtEl = document.getElementById('updated-at');
+    const allLabel = document.getElementById('all-label');
+
+    let generatedAt = 0;
+
+    // ログイン処理
+    if (localStorage.getItem('is_logged_in') === 'true') {
+      showApp();
+    }
+
+    loginForm.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const user = document.getElementById('username').value.trim();
+      const pass = document.getElementById('password').value.trim();
+
+      if (user === CORRECT_USER && pass === CORRECT_PASS) {
+        localStorage.setItem('is_logged_in', 'true');
+        showApp();
+      } else {
+        errorMsg.style.display = 'block';
+      }
+    });
+
+    function logout() {
+      if (confirm('ログアウトしますか？')) {
+        localStorage.removeItem('is_logged_in');
+        appView.style.display = 'none';
+        loginView.style.display = 'flex';
+      }
+    }
+
+    function showApp() {
+      loginView.style.display = 'none';
+      appView.style.display = 'block';
+      fetchReports(false);
+    }
+
+    // データ取得処理
+    function fetchReports(isAll) {
+      loadingState.style.display = 'block';
+      if (isAll) {
+        moreBtn.innerText = '⏳ 過去データを読み込み中...';
+        moreBtn.classList.add('loading');
+      }
+
+      fetch(GAS_API_URL + (isAll ? "?all=true" : ""))
+        .then(res => res.json())
+        .then(data => {
+          generatedAt = data.generatedAt;
+          updatedAtEl.innerText = data.updatedAt;
+          loadingState.style.display = 'none';
+
+          if (data.isAll) {
+            allLabel.style.display = 'inline';
+            moreContainer.style.display = 'none';
+          } else if (data.hasMore) {
+            moreContainer.style.display = 'block';
+          }
+
+          // リスト作成
+          listEl.innerHTML = '';
+          data.files.forEach(file => {
+            const li = document.createElement('li');
+            li.innerHTML = `
+              <a class="item" href="${file.url}" target="_blank" rel="noopener noreferrer">
+                ${escapeHtml(file.name)}
+                <span class="file-updated">更新日時：${file.updatedAt}</span>
+              </a>
+            `;
+            listEl.appendChild(li);
+          });
+        })
+        .catch(err => {
+          loadingState.innerText = '⚠️ データの取得に失敗しました。再読み込みしてください。';
+        });
+    }
+
+    function loadMore() {
+      fetchReports(true);
+    }
+
+    function escapeHtml(str) {
+      return str.replace(/[&<>"']/g, m => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      })[m]);
+    }
+
+    // 定期自動リフレッシュ判定（指定時刻経過時の再取得）
+    const refreshHours = [0, 1, 2, 3, 4, 7, 9, 21, 22, 23];
+    function checkRefresh() {
+      if (document.visibilityState !== 'visible' || generatedAt === 0) return;
+      const now = new Date();
+      const japanNow = new Date(now.getTime() + 9 * 60 * 60 * 1000);
+      const today = Date.UTC(japanNow.getUTCFullYear(), japanNow.getUTCMonth(), japanNow.getUTCDate());
+      let latest = 0;
+      refreshHours.forEach(hour => {
+        const scheduled = today + hour * 3600000 + 10 * 60000 - 9 * 3600000;
+        if (scheduled <= now.getTime()) latest = Math.max(latest, scheduled);
+        const yesterday = scheduled - 24 * 3600000;
+        if (yesterday <= now.getTime()) latest = Math.max(latest, yesterday);
+      });
+      if (generatedAt < latest) {
+        fetchReports(false);
+      }
+    }
+    setInterval(checkRefresh, 30000);
+    document.addEventListener('visibilitychange', checkRefresh);
+    window.addEventListener('pageshow', checkRefresh);
+
+    // スクロールボタン制御
+    const topBtn = document.getElementById('scrollTopBtn');
+    window.onscroll = function() {
+      const y = window.pageYOffset || document.documentElement.scrollTop;
+      if (y > 200) { topBtn.classList.add('show'); } else { topBtn.classList.remove('show'); }
+    };
+    function scrollToTop() { window.scrollTo({ top: 0, behavior: 'smooth' }); }
+  </script>
 </body>
 </html>
