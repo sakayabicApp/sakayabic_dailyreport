@@ -95,12 +95,17 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    #sheet-frame {
-      width: 100%;
-      height: 100%;
-      border: none;
-      display: block;
-    }
+      /* ここに書くと、シートのプレビューサイズが自由自在に変わります！ */
+  #sheet-frame {
+    border: none;
+    display: block;
+    transform-origin: 0 0;
+    
+    /* 例：85%のサイズに縮小する場合 */
+    transform: scale(0.85);
+    width: 117.6%;
+    height: 117.6%;
+  }
   </style>
 </head>
 <body>
