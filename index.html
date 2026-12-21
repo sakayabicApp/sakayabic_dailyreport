@@ -152,7 +152,7 @@
     <iframe id="gas-frame" src="" allow="geolocation"></iframe>
   </div>
 
-  <script>
+<script>
     const CORRECT_USER = '123456';
     const CORRECT_PASS = '123456';
 
@@ -184,17 +184,16 @@
       }
     }
 
-    // ★重要: GASのURL初期化（パラメータを引き継ぐ）
+    // GAS WebアプリのベースURL
     var gasBaseUrl = "https://script.google.com/macros/s/AKfycbyKi-7I2MlFEhwYS8PaeiFsl7fOs30HI0d1sMNQ2JZ-3XZEpTtLU0fJQZD7OT6gKEQ3/exec";
     var frame = document.getElementById("gas-frame");
     frame.src = gasBaseUrl + window.location.search;
 
-    // ★重要: GAS(iframe)からの「全件読み込み要求」を受け取ってURLを切り替える
+    // ★重要: メッセージを受け取ったら、親ページはリロードせず iframe の中身だけを切り替える
     window.addEventListener("message", function(e) {
       if (e.data === "load_all_records") {
-        var u = new URL(window.location.href);
-        u.searchParams.set("all", "true");
-        window.location.href = u.toString();
+        // iframeのURLを「全件表示」に切り替えて読み込み直す
+        frame.src = gasBaseUrl + "?all=true";
       }
     });
   </script>
