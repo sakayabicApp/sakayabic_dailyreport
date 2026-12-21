@@ -24,9 +24,9 @@
       background-color: #f5f7fa;
     }
 
-    /* ログイン画面 */
+    /* ログイン画面（初期状態は非表示にしてチラつきを防止） */
     #login-view {
-      display: flex;
+      display: none;
       justify-content: center;
       align-items: center;
       height: 100%;
@@ -81,36 +81,23 @@
       left: 0;
     }
 
-      /* スプレッドシート表示コンテナ（表を包む枠） */
-  .sheet-container {
-    flex: 1;
-    width: 100%;
-    height: 100%;
-    overflow: auto;
-    -webkit-overflow-scrolling: touch;
-    padding: 8px;
-    background: #ffffff;
-  }
+    /* ★ スプレッドシート表示枠（初期は非表示で画面全体に配置） */
+    #sheet-container {
+      display: none;
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      z-index: 998;
+    }
 
-  /* 表本体（★ここでサイズ縮小を制御） */
-  .sheet-table {
-    border-collapse: collapse;
-    font-size: 12px;
-    color: #111827;
-    background: #ffffff;
-
-    /* 好きな倍率を指定（例: 0.85 = 85%、0.8 = 80%） */
-    zoom: 0.85;
-  }
-
-  .sheet-table td {
-    border: 1px solid #d1d5db;
-    padding: 6px 10px;
-    white-space: nowrap;
-    min-width: 40px;
-    min-height: 20px;
-  }
-
+    #sheet-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+    }
   </style>
 </head>
 <body>
@@ -157,8 +144,13 @@
     const sheetContainer = document.getElementById("sheet-container");
     const sheetFrame = document.getElementById("sheet-frame");
 
-    if (localStorage.getItem('is_logged_in') === 'true') {
+    // ★ ログイン判定（未ログインの時だけ表示。ログイン済みなら表示しない）
+    if (localStorage.getItem('is_logged_in') !== 'true') {
+      loginView.style.display = 'flex';
+      logoutBtn.style.display = 'none';
+    } else {
       loginView.style.display = 'none';
+      logoutBtn.style.display = 'block';
     }
 
     loginForm.addEventListener('submit', (e) => {
@@ -169,6 +161,7 @@
       if (user === CORRECT_USER && pass === CORRECT_PASS) {
         localStorage.setItem('is_logged_in', 'true');
         loginView.style.display = 'none';
+        logoutBtn.style.display = 'block';
       } else {
         errorMsg.style.display = 'block';
       }
@@ -178,10 +171,11 @@
       if (confirm('ログアウトしますか？')) {
         localStorage.removeItem('is_logged_in');
         loginView.style.display = 'flex';
+        logoutBtn.style.display = 'none';
       }
     }
 
-// GAS WebアプリURL
+    // GAS WebアプリURL
     var gasBaseUrl = "https://script.google.com/macros/s/AKfycbwHpf3wrCowP0Lk0dBg89IxDNayDJuJUPa-zrmMOzwfHXdANBtd3b2L0Q1wzg5uDC5b/exec";
     gasFrame.src = gasBaseUrl + window.location.search;
 
@@ -190,19 +184,13 @@
     // シートを開く処理
     function showSheet(url) {
       isSheetOpen = true;
-
-      // 1. 戻るボタン用の履歴を「1回分だけ」明示的に作成
       history.pushState({ page: 'sheet' }, '');
-
-      // 2. 履歴を増やさない「replace」を使ってiframeを読み込む（★最重要）
-      // 一度枠を表示してから中身を差し替える
       sheetContainer.style.display = "block";
       logoutBtn.style.display = "none";
 
       try {
         sheetFrame.contentWindow.location.replace(url);
       } catch (e) {
-        // 万が一のフォールバック
         sheetFrame.src = url;
       }
     }
@@ -211,12 +199,9 @@
     function hideSheet() {
       if (!isSheetOpen) return;
       isSheetOpen = false;
-
-      // 画面を隠す
       sheetContainer.style.display = "none";
       logoutBtn.style.display = "block";
 
-      // iframeをabout:blankに置き換えて初期化（余分な履歴を残さない）
       try {
         sheetFrame.contentWindow.location.replace("about:blank");
       } catch (e) {
@@ -224,14 +209,12 @@
       }
     }
 
-    // ★ブラウザの「戻る」が押されたときの処理（1回で確実に一覧に戻る）
     window.addEventListener("popstate", function(e) {
       if (isSheetOpen) {
         hideSheet();
       }
     });
 
-    // メッセージ受信
     window.addEventListener("message", function(e) {
       if (!e.data) return;
 
