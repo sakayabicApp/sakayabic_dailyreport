@@ -184,15 +184,30 @@
       }
     }
 
-    // GAS WebアプリのベースURL
+     // GAS WebアプリのURL
     var gasBaseUrl = "https://script.google.com/macros/s/AKfycbyKi-7I2MlFEhwYS8PaeiFsl7fOs30HI0d1sMNQ2JZ-3XZEpTtLU0fJQZD7OT6gKEQ3/exec";
     var frame = document.getElementById("gas-frame");
-    frame.src = gasBaseUrl + window.location.search;
 
-    // ★重要: メッセージを受け取ったら、親ページはリロードせず iframe の中身だけを切り替える
+    function loadApp() {
+      // 常にURLパラメータを引き継いでiframeを読み込む
+      frame.src = gasBaseUrl + window.location.search;
+    }
+
+    // 初期読み込み
+    loadApp();
+
+    // ★クラッシュ防止の要: ブラウザの「戻る」でシートから帰ってきたときの処理
+    window.addEventListener("pageshow", function(event) {
+      // キャッシュから復元された（戻るボタンで帰ってきた）場合
+      if (event.persisted) {
+        // 壊れたiframeの接続をまっさらな状態に復帰させる
+        loadApp();
+      }
+    });
+
+    // 「過去データを読み込む」ボタンの通信受付
     window.addEventListener("message", function(e) {
       if (e.data === "load_all_records") {
-        // iframeのURLを「全件表示」に切り替えて読み込み直す
         frame.src = gasBaseUrl + "?all=true";
       }
     });
