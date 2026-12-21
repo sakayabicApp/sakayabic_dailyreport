@@ -176,39 +176,57 @@
       }
     }
 
-    // GAS WebアプリURL
+// GAS WebアプリURL
     var gasBaseUrl = "https://script.google.com/macros/s/AKfycbyKi-7I2MlFEhwYS8PaeiFsl7fOs30HI0d1sMNQ2JZ-3XZEpTtLU0fJQZD7OT6gKEQ3/exec";
     gasFrame.src = gasBaseUrl + window.location.search;
 
     var isSheetOpen = false;
 
-    // シートを開く
+    // シートを開く処理
     function showSheet(url) {
       isSheetOpen = true;
-      // 履歴にマークをつける
+
+      // 1. 戻るボタン用の履歴を「1回分だけ」明示的に作成
       history.pushState({ page: 'sheet' }, '');
-      sheetFrame.src = url;
+
+      // 2. 履歴を増やさない「replace」を使ってiframeを読み込む（★最重要）
+      // 一度枠を表示してから中身を差し替える
       sheetContainer.style.display = "block";
       logoutBtn.style.display = "none";
+
+      try {
+        sheetFrame.contentWindow.location.replace(url);
+      } catch (e) {
+        // 万が一のフォールバック
+        sheetFrame.src = url;
+      }
     }
 
-    // シートを閉じる
+    // シートを閉じる処理
     function hideSheet() {
       if (!isSheetOpen) return;
       isSheetOpen = false;
+
+      // 画面を隠す
       sheetContainer.style.display = "none";
-      sheetFrame.src = "about:blank"; // メモリ解放
       logoutBtn.style.display = "block";
+
+      // iframeをabout:blankに置き換えて初期化（余分な履歴を残さない）
+      try {
+        sheetFrame.contentWindow.location.replace("about:blank");
+      } catch (e) {
+        sheetFrame.src = "about:blank";
+      }
     }
 
-    // ★重要: ブラウザの「戻る」が押されたとき（1回で確実に閉じる）
+    // ★ブラウザの「戻る」が押されたときの処理（1回で確実に一覧に戻る）
     window.addEventListener("popstate", function(e) {
       if (isSheetOpen) {
         hideSheet();
       }
     });
 
-    // メッセージ通信
+    // メッセージ受信
     window.addEventListener("message", function(e) {
       if (!e.data) return;
 
