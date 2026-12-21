@@ -71,8 +71,8 @@
       z-index: 999;
     }
 
-    /* 画面切り替え用の全画面枠（2つ並べて表示/非表示を切り替えるだけ） */
-    .full-frame {
+    /* 一覧フレーム */
+    #gas-frame {
       width: 100%;
       height: 100%;
       border: none;
@@ -80,11 +80,32 @@
       top: 0;
       left: 0;
     }
+
+    /* シート表示コンテナ（巨大化を防ぐラッパー） */
+    #sheet-container {
+      display: none;
+      position: fixed;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: #ffffff;
+      z-index: 500;
+      overflow: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    #sheet-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      display: block;
+    }
   </style>
 </head>
 <body>
 
-  <!-- 1. ログイン画面 -->
+  <!-- ログイン画面 -->
   <div id="login-view">
     <div class="login-card">
       <h2>日報一覧ログイン</h2>
@@ -103,14 +124,15 @@
     </div>
   </div>
 
-  <!-- ログアウトボタン -->
   <button id="logout-btn" class="logout-btn" onclick="logout()">ログアウト</button>
 
-  <!-- 2. 日報一覧画面（GAS） -->
-  <iframe id="gas-frame" class="full-frame" src="" allow="geolocation"></iframe>
+  <!-- 日報一覧（GAS） -->
+  <iframe id="gas-frame" src="" allow="geolocation"></iframe>
 
-  <!-- 3. シート閲覧用画面（初期状態は非表示） -->
-  <iframe id="sheet-frame" class="full-frame" src="about:blank" style="display: none; z-index: 500;"></iframe>
+  <!-- シート表示枠 -->
+  <div id="sheet-container">
+    <iframe id="sheet-frame" src="about:blank"></iframe>
+  </div>
 
   <script>
     const CORRECT_USER = '123456';
@@ -122,6 +144,7 @@
     const logoutBtn = document.getElementById('logout-btn');
 
     const gasFrame = document.getElementById("gas-frame");
+    const sheetContainer = document.getElementById("sheet-container");
     const sheetFrame = document.getElementById("sheet-frame");
 
     if (localStorage.getItem('is_logged_in') === 'true') {
@@ -148,41 +171,46 @@
       }
     }
 
-    // GAS WebアプリのURL
+    // GAS WebアプリURL
     var gasBaseUrl = "https://script.google.com/macros/s/AKfycbyKi-7I2MlFEhwYS8PaeiFsl7fOs30HI0d1sMNQ2JZ-3XZEpTtLU0fJQZD7OT6gKEQ3/exec";
     gasFrame.src = gasBaseUrl + window.location.search;
 
-    // ★重要：一覧 ⇔ シートの画面切り替えロジック
+    var isSheetOpen = false;
+
+    // シートを開く
     function showSheet(url) {
-      // ブラウザの履歴に1つ「シート表示状態」を刻む（戻るボタンを有効化）
-      history.pushState({ view: 'sheet' }, '');
+      isSheetOpen = true;
+      // 履歴にマークをつける
+      history.pushState({ page: 'sheet' }, '');
       sheetFrame.src = url;
-      sheetFrame.style.display = "block";
+      sheetContainer.style.display = "block";
       logoutBtn.style.display = "none";
     }
 
+    // シートを閉じる
     function hideSheet() {
-      sheetFrame.style.display = "none";
+      if (!isSheetOpen) return;
+      isSheetOpen = false;
+      sheetContainer.style.display = "none";
       sheetFrame.src = "about:blank"; // メモリ解放
       logoutBtn.style.display = "block";
     }
 
-    // ★ブラウザの「戻る」ボタンを押したときの挙動
+    // ★重要: ブラウザの「戻る」が押されたとき（1回で確実に閉じる）
     window.addEventListener("popstate", function(e) {
-      // 戻るボタンが押されたら、シート画面を閉じて一覧を見せる
-      hideSheet();
+      if (isSheetOpen) {
+        hideSheet();
+      }
     });
 
-    // GASからのメッセージ受付
+    // メッセージ通信
     window.addEventListener("message", function(e) {
       if (!e.data) return;
 
-      // 日報を開く
       if (e.data.type === "open_sheet") {
         showSheet(e.data.url);
       }
 
-      // 全件読み込み
       if (e.data === "load_all_records") {
         gasFrame.src = gasBaseUrl + "?all=true";
       }
