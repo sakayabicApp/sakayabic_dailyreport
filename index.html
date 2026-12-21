@@ -184,6 +184,10 @@
         loginView.style.display = 'flex';
       }
     }
+    // デプロイしたGASのWebアプリURL（execで終わるURL）
+    var gasBaseUrl = "https://script.google.com/macros/s/AKfycbyKi-7I2MlFEhwYS8PaeiFsl7fOs30HI0d1sMNQ2JZ-3XZEpTtLU0fJQZD7OT6gKEQ3/exec";
+    var params = window.location.search;
+    document.getElementById("gasFrame").src = gasBaseUrl + params;
   </script>
 </body>
 </html>
