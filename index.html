@@ -5,11 +5,9 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <title>日報一覧</title>
 
-  <!-- ファビコン -->
   <link rel="icon" type="image/png" href="./favicon.png">
   <link rel="apple-touch-icon" href="./favicon.png">
   
-  <!-- Webアプリ化設定 -->
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <meta name="mobile-web-app-capable" content="yes">
@@ -49,65 +47,14 @@
       box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
       text-align: center;
     }
-    .login-card h2 {
-      margin-top: 0;
-      margin-bottom: 20px;
-      color: #333333;
-      font-size: 20px;
-    }
-    .form-group {
-      margin-bottom: 15px;
-      text-align: left;
-    }
-    .form-group label {
-      display: block;
-      margin-bottom: 6px;
-      font-size: 13px;
-      color: #666;
-    }
-    .form-group input {
-      width: 100%;
-      padding: 12px;
-      border: 1px solid #ccc;
-      border-radius: 6px;
-      font-size: 16px;
-      outline: none;
-    }
-    .form-group input:focus {
-      border-color: #4a90e2;
-    }
-    .login-btn {
-      width: 100%;
-      padding: 12px;
-      background-color: #007bff;
-      color: white;
-      border: none;
-      border-radius: 6px;
-      font-size: 16px;
-      font-weight: bold;
-      cursor: pointer;
-      margin-top: 10px;
-    }
-    .login-btn:hover {
-      background-color: #0056b3;
-    }
-    .error-msg {
-      color: #e74c3c;
-      font-size: 13px;
-      margin-top: 15px;
-      display: none;
-    }
-
-    /* アプリ表示画面 */
-    #app-view {
-      width: 100%;
-      height: 100%;
-    }
-    iframe {
-      width: 100%;
-      height: 100%;
-      border: none;
-    }
+    .login-card h2 { margin-top: 0; margin-bottom: 20px; color: #333333; font-size: 20px; }
+    .form-group { margin-bottom: 15px; text-align: left; }
+    .form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: #666; }
+    .form-group input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; outline: none; }
+    .form-group input:focus { border-color: #4a90e2; }
+    .login-btn { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
+    .login-btn:hover { background-color: #0056b3; }
+    .error-msg { color: #e74c3c; font-size: 13px; margin-top: 15px; display: none; }
 
     /* ログアウトボタン */
     .logout-btn {
@@ -122,6 +69,16 @@
       font-size: 12px;
       cursor: pointer;
       z-index: 999;
+    }
+
+    /* 画面切り替え用の全画面枠（2つ並べて表示/非表示を切り替えるだけ） */
+    .full-frame {
+      width: 100%;
+      height: 100%;
+      border: none;
+      position: absolute;
+      top: 0;
+      left: 0;
     }
   </style>
 </head>
@@ -146,19 +103,26 @@
     </div>
   </div>
 
-  <!-- 2.日報アプリ画面 -->
-  <div id="app-view">
-    <button class="logout-btn" onclick="logout()">ログアウト</button>
-    <iframe id="gas-frame" src="" allow="geolocation"></iframe>
-  </div>
+  <!-- ログアウトボタン -->
+  <button id="logout-btn" class="logout-btn" onclick="logout()">ログアウト</button>
 
-<script>
+  <!-- 2. 日報一覧画面（GAS） -->
+  <iframe id="gas-frame" class="full-frame" src="" allow="geolocation"></iframe>
+
+  <!-- 3. シート閲覧用画面（初期状態は非表示） -->
+  <iframe id="sheet-frame" class="full-frame" src="about:blank" style="display: none; z-index: 500;"></iframe>
+
+  <script>
     const CORRECT_USER = '123456';
     const CORRECT_PASS = '123456';
 
     const loginView = document.getElementById('login-view');
     const loginForm = document.getElementById('login-form');
     const errorMsg = document.getElementById('error-message');
+    const logoutBtn = document.getElementById('logout-btn');
+
+    const gasFrame = document.getElementById("gas-frame");
+    const sheetFrame = document.getElementById("sheet-frame");
 
     if (localStorage.getItem('is_logged_in') === 'true') {
       loginView.style.display = 'none';
@@ -184,31 +148,43 @@
       }
     }
 
-     // GAS WebアプリのURL
+    // GAS WebアプリのURL
     var gasBaseUrl = "https://script.google.com/macros/s/AKfycbyKi-7I2MlFEhwYS8PaeiFsl7fOs30HI0d1sMNQ2JZ-3XZEpTtLU0fJQZD7OT6gKEQ3/exec";
-    var frame = document.getElementById("gas-frame");
+    gasFrame.src = gasBaseUrl + window.location.search;
 
-    function loadApp() {
-      // 常にURLパラメータを引き継いでiframeを読み込む
-      frame.src = gasBaseUrl + window.location.search;
+    // ★重要：一覧 ⇔ シートの画面切り替えロジック
+    function showSheet(url) {
+      // ブラウザの履歴に1つ「シート表示状態」を刻む（戻るボタンを有効化）
+      history.pushState({ view: 'sheet' }, '');
+      sheetFrame.src = url;
+      sheetFrame.style.display = "block";
+      logoutBtn.style.display = "none";
     }
 
-    // 初期読み込み
-    loadApp();
+    function hideSheet() {
+      sheetFrame.style.display = "none";
+      sheetFrame.src = "about:blank"; // メモリ解放
+      logoutBtn.style.display = "block";
+    }
 
-    // ★クラッシュ防止の要: ブラウザの「戻る」でシートから帰ってきたときの処理
-    window.addEventListener("pageshow", function(event) {
-      // キャッシュから復元された（戻るボタンで帰ってきた）場合
-      if (event.persisted) {
-        // 壊れたiframeの接続をまっさらな状態に復帰させる
-        loadApp();
-      }
+    // ★ブラウザの「戻る」ボタンを押したときの挙動
+    window.addEventListener("popstate", function(e) {
+      // 戻るボタンが押されたら、シート画面を閉じて一覧を見せる
+      hideSheet();
     });
 
-    // 「過去データを読み込む」ボタンの通信受付
+    // GASからのメッセージ受付
     window.addEventListener("message", function(e) {
+      if (!e.data) return;
+
+      // 日報を開く
+      if (e.data.type === "open_sheet") {
+        showSheet(e.data.url);
+      }
+
+      // 全件読み込み
       if (e.data === "load_all_records") {
-        frame.src = gasBaseUrl + "?all=true";
+        gasFrame.src = gasBaseUrl + "?all=true";
       }
     });
   </script>
