@@ -24,39 +24,7 @@
       background-color: #f5f7fa;
     }
 
-    /* ログイン画面（初期状態は非表示にしてチラつきを防止） */
-    #login-view {
-      display: none;
-      justify-content: center;
-      align-items: center;
-      height: 100%;
-      padding: 20px;
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      background-color: #f5f7fa;
-      z-index: 1000;
-    }
-    .login-card {
-      background: #ffffff;
-      width: 100%;
-      max-width: 380px;
-      padding: 30px 25px;
-      border-radius: 12px;
-      box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
-      text-align: center;
-    }
-    .login-card h2 { margin-top: 0; margin-bottom: 20px; color: #333333; font-size: 20px; }
-    .form-group { margin-bottom: 15px; text-align: left; }
-    .form-group label { display: block; margin-bottom: 6px; font-size: 13px; color: #666; }
-    .form-group input { width: 100%; padding: 12px; border: 1px solid #ccc; border-radius: 6px; font-size: 16px; outline: none; }
-    .form-group input:focus { border-color: #4a90e2; }
-    .login-btn { width: 100%; padding: 12px; background-color: #007bff; color: white; border: none; border-radius: 6px; font-size: 16px; font-weight: bold; cursor: pointer; margin-top: 10px; }
-    .login-btn:hover { background-color: #0056b3; }
-    .error-msg { color: #e74c3c; font-size: 13px; margin-top: 15px; display: none; }
-
-    /* ログアウトボタン */
+    /* ログアウトボタン（必要に応じて） */
     .logout-btn {
       position: fixed;
       top: 10px;
@@ -81,7 +49,7 @@
       left: 0;
     }
 
-    /* ★ スプレッドシート表示枠（初期は非表示で画面全体に配置） */
+    /* スプレッドシート表示枠 */
     #sheet-container {
       display: none;
       position: absolute;
@@ -102,25 +70,6 @@
 </head>
 <body>
 
-  <!-- ログイン画面 -->
-  <div id="login-view">
-    <div class="login-card">
-      <h2>日報一覧ログイン</h2>
-      <form id="login-form">
-        <div class="form-group">
-          <label for="username">ユーザーID</label>
-          <input type="text" id="username" placeholder="IDを入力" autocomplete="username" required>
-        </div>
-        <div class="form-group">
-          <label for="password">パスワード</label>
-          <input type="password" id="password" placeholder="パスワードを入力" autocomplete="current-password" required>
-        </div>
-        <button type="submit" class="login-btn">ログイン</button>
-        <div id="error-message" class="error-msg">IDまたはパスワードが違います</div>
-      </form>
-    </div>
-  </div>
-
   <button id="logout-btn" class="logout-btn" onclick="logout()">ログアウト</button>
 
   <!-- 日報一覧（GAS） -->
@@ -132,50 +81,12 @@
   </div>
 
   <script>
-    const CORRECT_USER = '123456';
-    const CORRECT_PASS = '123456';
-
-    const loginView = document.getElementById('login-view');
-    const loginForm = document.getElementById('login-form');
-    const errorMsg = document.getElementById('error-message');
     const logoutBtn = document.getElementById('logout-btn');
-
     const gasFrame = document.getElementById("gas-frame");
     const sheetContainer = document.getElementById("sheet-container");
     const sheetFrame = document.getElementById("sheet-frame");
 
-    // ★ ログイン判定（未ログインの時だけ表示。ログイン済みなら表示しない）
-    if (localStorage.getItem('is_logged_in') !== 'true') {
-      loginView.style.display = 'flex';
-      logoutBtn.style.display = 'none';
-    } else {
-      loginView.style.display = 'none';
-      logoutBtn.style.display = 'block';
-    }
-
-    loginForm.addEventListener('submit', (e) => {
-      e.preventDefault();
-      const user = document.getElementById('username').value.trim();
-      const pass = document.getElementById('password').value.trim();
-
-      if (user === CORRECT_USER && pass === CORRECT_PASS) {
-        localStorage.setItem('is_logged_in', 'true');
-        loginView.style.display = 'none';
-        logoutBtn.style.display = 'block';
-      } else {
-        errorMsg.style.display = 'block';
-      }
-    });
-
-    function logout() {
-      if (confirm('ログアウトしますか？')) {
-        localStorage.removeItem('is_logged_in');
-        loginView.style.display = 'flex';
-        logoutBtn.style.display = 'none';
-      }
-    }
-
-    // GAS WebアプリURL
+    // Cloudflare側で認証されているため、ページを開いた時点で即座にGASを表示
     var gasBaseUrl = "https://script.google.com/macros/s/AKfycbwHpf3wrCowP0Lk0dBg89IxDNayDJuJUPa-zrmMOzwfHXdANBtd3b2L0Q1wzg5uDC5b/exec";
     gasFrame.src = gasBaseUrl + window.location.search;
 
@@ -206,6 +117,14 @@
         sheetFrame.contentWindow.location.replace("about:blank");
       } catch (e) {
         sheetFrame.src = "about:blank";
+      }
+    }
+
+    // ログアウト（CloudflareのセッションをクリアするURLへ飛ばす場合など）
+    function logout() {
+      if (confirm('ログアウトしますか？')) {
+        // Cloudflare Zero Trustの標準ログアウトエンドポイントに飛ばす場合
+        window.location.href = "https://あなたのチーム名.cloudflareaccess.com/cdn-cgi/access/logout";
       }
     }
 
