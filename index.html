@@ -24,21 +24,6 @@
       background-color: #f5f7fa;
     }
 
-    /* ログアウトボタン（必要に応じて） */
-    .logout-btn {
-      position: fixed;
-      top: 10px;
-      right: 10px;
-      background: rgba(0, 0, 0, 0.4);
-      color: #fff;
-      border: none;
-      padding: 6px 12px;
-      border-radius: 4px;
-      font-size: 12px;
-      cursor: pointer;
-      z-index: 999;
-    }
-
     /* 一覧フレーム */
     #gas-frame {
       width: 100%;
@@ -70,8 +55,6 @@
 </head>
 <body>
 
-  <button id="logout-btn" class="logout-btn" onclick="logout()">ログアウト</button>
-
   <!-- 日報一覧（GAS） -->
   <iframe id="gas-frame" src="" allow="geolocation"></iframe>
 
@@ -81,7 +64,6 @@
   </div>
 
   <script>
-    const logoutBtn = document.getElementById('logout-btn');
     const gasFrame = document.getElementById("gas-frame");
     const sheetContainer = document.getElementById("sheet-container");
     const sheetFrame = document.getElementById("sheet-frame");
@@ -97,7 +79,6 @@
       isSheetOpen = true;
       history.pushState({ page: 'sheet' }, '');
       sheetContainer.style.display = "block";
-      logoutBtn.style.display = "none";
 
       try {
         sheetFrame.contentWindow.location.replace(url);
@@ -111,20 +92,11 @@
       if (!isSheetOpen) return;
       isSheetOpen = false;
       sheetContainer.style.display = "none";
-      logoutBtn.style.display = "block";
 
       try {
         sheetFrame.contentWindow.location.replace("about:blank");
       } catch (e) {
         sheetFrame.src = "about:blank";
-      }
-    }
-
-    // ログアウト（CloudflareのセッションをクリアするURLへ飛ばす場合など）
-    function logout() {
-      if (confirm('ログアウトしますか？')) {
-        // Cloudflare Zero Trustの標準ログアウトエンドポイントに飛ばす場合
-        window.location.href = "https://あなたのチーム名.cloudflareaccess.com/cdn-cgi/access/logout";
       }
     }
 
